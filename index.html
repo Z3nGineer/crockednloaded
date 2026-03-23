@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrockedNLoaded — What Could Possibly Go Wrong?</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Caveat:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg:#0a0a0a;
+  --surface:#111;
+  --surface-2:#1a1a1a;
+  --surface-3:#222;
+  --border:#2a2a2a;
+  --border-light:#333;
+  --text:#f0ece4;
+  --text-dim:#999;
+  --text-muted:#666;
+  --ember:#ff5722;
+  --ember-bright:#ff7043;
+  --flame:#ff9800;
+  --flame-dim:#e65100;
+  --glow-ember:rgba(255,87,34,0.15);
+  --glow-flame:rgba(255,152,0,0.1);
+}
+
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--ember) var(--bg)}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Outfit',sans-serif;
+  font-size:18px;line-height:1.7;overflow-x:hidden;
+  font-weight:400;
+}
+
+::selection{background:var(--ember);color:#fff}
+
+/* ====== CURSOR GLOW ====== */
+.cursor-glow{
+  position:fixed;width:600px;height:600px;
+  border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(circle,rgba(255,87,34,0.04) 0%,transparent 70%);
+  transform:translate(-50%,-50%);
+  transition:left 0.3s ease,top 0.3s ease;
+}
+
+/* ====== EMBER PARTICLES ====== */
+.embers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ember-p{
+  position:absolute;border-radius:50%;
+  background:var(--ember);opacity:0;
+  animation:float-up linear infinite;
+}
+.ember-p:nth-child(1){width:2px;height:2px;left:8%;animation-duration:9s;animation-delay:0s}
+.ember-p:nth-child(2){width:3px;height:3px;left:22%;animation-duration:13s;animation-delay:2s}
+.ember-p:nth-child(3){width:2px;height:2px;left:38%;animation-duration:11s;animation-delay:4s}
+.ember-p:nth-child(4){width:3px;height:3px;left:55%;animation-duration:15s;animation-delay:1s}
+.ember-p:nth-child(5){width:2px;height:2px;left:72%;animation-duration:10s;animation-delay:3s}
+.ember-p:nth-child(6){width:2px;height:2px;left:88%;animation-duration:12s;animation-delay:5s}
+.ember-p:nth-child(7){width:3px;height:3px;left:42%;animation-duration:14s;animation-delay:7s}
+.ember-p:nth-child(8){width:2px;height:2px;left:68%;animation-duration:11s;animation-delay:8s}
+.ember-p:nth-child(9){width:2px;height:2px;left:15%;animation-duration:16s;animation-delay:6s}
+.ember-p:nth-child(10){width:3px;height:3px;left:95%;animation-duration:13s;animation-delay:9s}
+
+@keyframes float-up{
+  0%{transform:translateY(100vh) scale(1);opacity:0}
+  8%{opacity:0.7}
+  40%{opacity:0.3}
+  100%{transform:translateY(-15vh) scale(0.2);opacity:0}
+}
+
+/* ====== STICKY NAV ====== */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  background:rgba(10,10,10,0.8);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(255,87,34,0.08);
+  transition:background 0.3s;
+}
+.nav-inner{
+  max-width:1200px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:60px;
+}
+.nav-brand{
+  font-family:'Permanent Marker',cursive;font-size:1.2rem;
+  color:var(--ember);text-decoration:none;
+  transition:text-shadow 0.3s;
+}
+.nav-brand:hover{text-shadow:0 0 20px rgba(255,87,34,0.5)}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{
+  font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:500;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--text-muted);text-decoration:none;
+  transition:color 0.3s;position:relative;
+}
+.nav-links a:hover{color:var(--ember)}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-4px;left:0;right:0;
+  height:1px;background:var(--ember);transform:scaleX(0);
+  transition:transform 0.3s;transform-origin:right;
+}
+.nav-links a:hover::after{transform:scaleX(1);transform-origin:left}
+
+/* ====== HERO ====== */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:6rem 2rem 4rem;position:relative;
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 35%,rgba(255,87,34,0.05),transparent),
+    var(--bg);
+}
+.hero-logo{
+  max-width:min(700px,90vw);height:auto;
+  filter:drop-shadow(0 20px 60px rgba(255,87,34,0.2));
+  animation:heroIn 1.2s cubic-bezier(0.16,1,0.3,1) both;
+  border-radius:12px;position:relative;z-index:2;
+}
+.hero-tagline{
+  font-family:'Outfit',sans-serif;font-size:clamp(1.2rem,2.5vw,1.6rem);
+  font-weight:300;color:var(--text-dim);
+  margin:2rem 0 3rem;letter-spacing:0.08em;
+  animation:fadeUp 1s ease 0.4s both;position:relative;z-index:2;
+}
+.hero-tagline em{color:var(--ember);font-style:normal;font-weight:500}
+.hero-cta{
+  display:inline-flex;align-items:center;gap:0.8rem;
+  padding:1rem 2.5rem;
+  font-family:'Outfit',sans-serif;font-size:0.9rem;font-weight:600;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:#fff;background:var(--ember);
+  text-decoration:none;border:none;border-radius:50px;
+  cursor:pointer;position:relative;z-index:2;overflow:hidden;
+  transition:transform 0.3s,box-shadow 0.3s;
+  box-shadow:0 4px 30px rgba(255,87,34,0.3);
+  animation:fadeUp 1s ease 0.6s both;
+}
+.hero-cta:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 40px rgba(255,87,34,0.5);
+}
+.hero-cta::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.1) 50%,transparent 60%);
+  transform:translateX(-100%);transition:transform 0.6s;
+}
+.hero-cta:hover::before{transform:translateX(100%)}
+
+.scroll-arrow{
+  position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);
+  width:24px;height:40px;border:2px solid var(--border-light);border-radius:12px;
+  animation:fadeUp 1s ease 1s both;z-index:2;
+}
+.scroll-arrow::after{
+  content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);
+  width:3px;height:8px;background:var(--ember);border-radius:2px;
+  animation:scroll-dot 2s ease-in-out infinite;
+}
+
+/* ====== SECTIONS ====== */
+section{padding:7rem 2rem;position:relative;z-index:2}
+.container{max-width:1100px;margin:0 auto}
+.container-sm{max-width:800px;margin:0 auto}
+
+.section-label{
+  font-size:0.7rem;font-weight:700;letter-spacing:0.3em;
+  text-transform:uppercase;color:var(--ember);
+  text-align:center;margin-bottom:0.8rem;
+}
+.section-title{
+  font-family:'Permanent Marker',cursive;
+  font-size:clamp(2.5rem,6vw,4rem);
+  color:var(--text);text-align:center;margin-bottom:1rem;
+  line-height:1.1;
+}
+.section-desc{
+  text-align:center;color:var(--text-dim);
+  font-size:1.15rem;font-weight:300;
+  max-width:600px;margin:0 auto 4rem;line-height:1.8;
+}
+
+.divider{
+  width:60px;height:3px;margin:0 auto 4rem;
+  background:linear-gradient(90deg,var(--ember),var(--flame));
+  border-radius:2px;
+}
+
+/* ====== STORY ====== */
+.story-section{
+  background:linear-gradient(180deg,var(--bg),var(--surface),var(--bg));
+}
+.story-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:4rem;
+  align-items:center;
+}
+.story-content h3{
+  font-family:'Permanent Marker',cursive;
+  font-size:2rem;color:var(--text);margin-bottom:1.5rem;
+}
+.story-content p{
+  color:var(--text-dim);font-size:1.1rem;line-height:1.9;
+  margin-bottom:1.2rem;font-weight:300;
+}
+.story-content strong{color:var(--ember);font-weight:600}
+.story-visual{
+  display:flex;flex-direction:column;gap:1.5rem;
+}
+.story-stat{
+  padding:2rem;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:12px;
+  display:flex;align-items:center;gap:1.5rem;
+  transition:border-color 0.3s,transform 0.3s;
+}
+.story-stat:hover{border-color:var(--ember);transform:translateX(4px)}
+.stat-icon{
+  font-size:2.5rem;flex-shrink:0;
+  width:60px;height:60px;display:flex;align-items:center;justify-content:center;
+  background:var(--glow-ember);border-radius:12px;
+}
+.stat-text h4{font-size:1.1rem;color:var(--text);margin-bottom:0.2rem;font-weight:600}
+.stat-text p{font-size:0.9rem;color:var(--text-muted);font-weight:300}
+
+/* ====== CREW ====== */
+.crew-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:2rem;
+}
+.crew-card{
+  background:var(--surface);
+  border:1px solid var(--border);border-radius:16px;
+  padding:3rem 2.5rem;position:relative;overflow:hidden;
+  transition:border-color 0.4s,transform 0.3s,box-shadow 0.3s;
+}
+.crew-card:hover{
+  border-color:rgba(255,87,34,0.3);
+  transform:translateY(-4px);
+  box-shadow:0 20px 60px rgba(0,0,0,0.3);
+}
+.crew-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--ember),var(--flame),var(--ember));
+  opacity:0;transition:opacity 0.4s;
+}
+.crew-card:hover::before{opacity:1}
+.crew-emoji{
+  font-size:3rem;margin-bottom:1.5rem;display:block;
+  width:70px;height:70px;display:flex;align-items:center;justify-content:center;
+  background:var(--glow-ember);border-radius:16px;
+}
+.crew-name{
+  font-family:'Permanent Marker',cursive;font-size:2rem;
+  color:var(--text);margin-bottom:0.3rem;
+}
+.crew-photo{
+  width:100%;aspect-ratio:1/1;object-fit:cover;
+  border-radius:12px;margin-bottom:1.5rem;
+  border:2px solid var(--border);
+  transition:border-color 0.3s;
+}
+.crew-card:hover .crew-photo{border-color:rgba(255,87,34,0.4)}
+.crew-role{
+  font-size:0.8rem;font-weight:600;letter-spacing:0.15em;
+  text-transform:uppercase;color:var(--ember);margin-bottom:1.2rem;
+}
+.crew-desc{
+  color:var(--text-dim);font-size:1.05rem;line-height:1.8;
+  margin-bottom:1.5rem;font-weight:300;
+}
+.crew-facts{
+  display:flex;flex-direction:column;gap:0.6rem;
+  padding-top:1.2rem;border-top:1px solid var(--border);
+}
+.crew-fact{
+  display:flex;align-items:center;gap:0.8rem;
+  font-size:0.9rem;color:var(--text-dim);font-weight:300;
+}
+.crew-fact-label{
+  font-size:0.65rem;font-weight:700;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--ember);
+  background:var(--glow-ember);padding:0.2rem 0.5rem;
+  border-radius:4px;flex-shrink:0;min-width:80px;text-align:center;
+}
+
+/* ====== WHAT WE COOK ====== */
+.cook-section{background:linear-gradient(180deg,var(--bg),var(--surface),var(--bg))}
+.cook-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;
+}
+.cook-card{
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:16px;padding:2.5rem 2rem;text-align:center;
+  transition:border-color 0.3s,transform 0.3s,box-shadow 0.3s;
+  position:relative;overflow:hidden;
+}
+.cook-card:hover{
+  border-color:rgba(255,87,34,0.3);transform:translateY(-4px);
+  box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+.cook-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--ember),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.cook-card:hover::after{opacity:1}
+.cook-icon{font-size:2.8rem;margin-bottom:1rem;display:block}
+.cook-name{
+  font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;
+  color:var(--text);margin-bottom:0.5rem;letter-spacing:0.02em;
+}
+.cook-desc{font-size:0.95rem;color:var(--text-muted);line-height:1.6;font-weight:300}
+
+/* ====== SHOW CONCEPTS ====== */
+.shows-grid{display:flex;flex-direction:column;gap:1rem}
+.show-item{
+  display:flex;align-items:stretch;gap:0;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+  transition:border-color 0.3s,transform 0.3s,box-shadow 0.3s;
+}
+.show-item:hover{
+  border-color:rgba(255,87,34,0.3);transform:translateX(4px);
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+.show-num{
+  display:flex;align-items:center;justify-content:center;
+  min-width:80px;
+  background:linear-gradient(180deg,var(--ember),var(--flame-dim));
+  font-family:'Bebas Neue',sans-serif;font-size:2rem;
+  color:rgba(255,255,255,0.9);letter-spacing:0.05em;
+}
+.show-body{padding:1.5rem 2rem;flex:1}
+.show-body h3{
+  font-family:'Outfit',sans-serif;font-size:1.15rem;font-weight:700;
+  color:var(--text);margin-bottom:0.4rem;
+}
+.show-body p{font-size:0.95rem;color:var(--text-dim);line-height:1.6;font-weight:300}
+
+/* ====== EPISODES ====== */
+.episodes-section{background:linear-gradient(180deg,var(--bg),var(--surface),var(--bg))}
+.episodes-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;
+}
+.ep-card{
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:16px;overflow:hidden;
+  transition:border-color 0.3s,transform 0.3s,box-shadow 0.3s;
+}
+.ep-card:hover{
+  border-color:rgba(255,87,34,0.3);transform:translateY(-4px);
+  box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+.ep-thumb{
+  aspect-ratio:16/9;
+  background:linear-gradient(135deg,var(--surface-3),var(--surface),var(--surface-3));
+  display:flex;align-items:center;justify-content:center;
+  font-size:3rem;position:relative;
+}
+.ep-thumb::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(0deg,var(--surface-2) 0%,transparent 40%);
+}
+.ep-play{
+  width:50px;height:50px;border-radius:50%;
+  background:rgba(255,87,34,0.9);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;z-index:1;
+  box-shadow:0 4px 20px rgba(255,87,34,0.4);
+  transition:transform 0.3s,box-shadow 0.3s;
+}
+.ep-card:hover .ep-play{transform:scale(1.1);box-shadow:0 6px 30px rgba(255,87,34,0.6)}
+.ep-play::after{
+  content:'';width:0;height:0;
+  border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;
+  margin-left:3px;
+}
+.ep-body{padding:1.5rem}
+.ep-title{font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:0.4rem}
+.ep-desc{font-size:0.85rem;color:var(--text-muted);line-height:1.6;margin-bottom:0.8rem;font-weight:300}
+.ep-tag{
+  display:inline-block;
+  font-size:0.65rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--ember);background:var(--glow-ember);
+  padding:0.3rem 0.8rem;border-radius:20px;
+}
+
+/* ====== SOCIALS ====== */
+.social-grid{
+  display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;
+}
+.social-link{
+  display:flex;align-items:center;gap:0.7rem;
+  padding:1rem 2rem;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:50px;
+  text-decoration:none;color:var(--text);
+  font-size:0.85rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;
+  transition:all 0.3s;
+}
+.social-link:hover{
+  border-color:var(--ember);color:var(--ember);
+  transform:translateY(-2px);
+  box-shadow:0 8px 25px rgba(0,0,0,0.2);
+}
+.social-icon{font-size:1.2rem}
+
+/* ====== QUOTE BANNER ====== */
+.quote-banner{
+  padding:5rem 2rem;text-align:center;
+  background:linear-gradient(135deg,var(--flame-dim),var(--ember));
+  position:relative;z-index:2;
+}
+.quote-text{
+  font-family:'Permanent Marker',cursive;
+  font-size:clamp(2rem,5vw,3.5rem);
+  color:#fff;max-width:800px;margin:0 auto;
+  text-shadow:2px 4px 10px rgba(0,0,0,0.3);
+}
+
+/* ====== FOOTER ====== */
+footer{
+  text-align:center;padding:3rem 2rem;
+  border-top:1px solid var(--border);
+  background:var(--bg);position:relative;z-index:2;
+}
+.footer-brand{
+  font-family:'Permanent Marker',cursive;font-size:1.4rem;
+  color:var(--text-muted);margin-bottom:0.3rem;
+}
+.footer-brand .n{color:var(--ember)}
+.footer-sub{font-size:0.8rem;color:var(--text-muted);font-weight:300}
+
+/* ====== KEYFRAMES ====== */
+@keyframes heroIn{
+  0%{opacity:0;transform:scale(0.9) translateY(40px)}
+  100%{opacity:1;transform:scale(1) translateY(0)}
+}
+@keyframes fadeUp{
+  0%{opacity:0;transform:translateY(30px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+@keyframes scroll-dot{
+  0%,100%{transform:translateX(-50%) translateY(0);opacity:1}
+  50%{transform:translateX(-50%) translateY(12px);opacity:0.3}
+}
+
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.8s cubic-bezier(0.16,1,0.3,1),transform 0.8s cubic-bezier(0.16,1,0.3,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-d1{transition-delay:0.1s}
+.reveal-d2{transition-delay:0.2s}
+.reveal-d3{transition-delay:0.3s}
+.reveal-d4{transition-delay:0.4s}
+.reveal-d5{transition-delay:0.5s}
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:900px){
+  .cook-grid{grid-template-columns:1fr 1fr}
+  .episodes-grid{grid-template-columns:1fr 1fr}
+  .story-grid{grid-template-columns:1fr;gap:2rem}
+}
+/* Hamburger toggle */
+.nav-toggle{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:0.5rem}
+.nav-toggle span{display:block;width:22px;height:2px;background:var(--text);transition:all 0.3s}
+
+@media(max-width:700px){
+  .nav-toggle{display:flex}
+  .nav-links{display:none;position:absolute;top:60px;left:0;right:0;flex-direction:column;background:rgba(10,10,10,0.97);border-bottom:1px solid rgba(255,87,34,0.15);padding:1rem 2rem;gap:0}
+  .nav-links.open{display:flex}
+  .nav-links a{height:44px;display:flex;align-items:center}
+  .crew-grid{grid-template-columns:1fr;gap:1.5rem}
+  .cook-grid{grid-template-columns:1fr}
+  .episodes-grid{grid-template-columns:1fr}
+  .social-grid{flex-direction:column;align-items:center}
+  .social-link{width:100%;max-width:300px;justify-content:center}
+  .show-item{flex-direction:column}
+  .show-num{min-height:50px;min-width:auto}
+  section{padding:5rem 1.5rem}
+  .crew-card{padding:2rem 1.5rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Cursor glow -->
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- Ember particles -->
+<div class="embers">
+  <div class="ember-p"></div><div class="ember-p"></div><div class="ember-p"></div>
+  <div class="ember-p"></div><div class="ember-p"></div><div class="ember-p"></div>
+  <div class="ember-p"></div><div class="ember-p"></div><div class="ember-p"></div>
+  <div class="ember-p"></div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-brand">CrockedNLoaded</a>
+    <button class="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links">
+      <li><a href="#story">Story</a></li>
+      <li><a href="#crew">Crew</a></li>
+      <li><a href="#food">Food</a></li>
+      <li><a href="#shows">Shows</a></li>
+      <li><a href="#socials">Follow</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <img src="img/cooking-hero.jpg" alt="Crocked N' Loaded" class="hero-logo">
+  <p class="hero-tagline">A <em>professional chef</em> and a <em>home cook</em> walk into a kitchen...</p>
+  <a href="#socials" class="hero-cta">Follow The Flavor &rarr;</a>
+  <div class="scroll-arrow"></div>
+</section>
+
+<!-- Story -->
+<section class="story-section" id="story">
+  <div class="container">
+    <p class="section-label reveal">Our Story</p>
+    <h2 class="section-title reveal reveal-d1">How It Started</h2>
+    <div class="divider reveal reveal-d2"></div>
+
+    <div class="story-grid">
+      <div class="story-content reveal">
+        <h3>Two dudes who got tired of watching cooking shows made by people who've never paid rent.</h3>
+        <p>One of us has 23 years in professional kitchens. The other one just <strong>cooks</strong> &mdash; no training, no technique books, just vibes and whatever's in the fridge. We've been cooking together for years and every single time someone says <strong>"you guys should film this."</strong></p>
+        <p>So we finally did.</p>
+        <p>CrockedNLoaded is here to show you how to actually cook &mdash; no trust fund required. From $20 grocery runs to full-on ridiculous meals, we make real food at home and have way too much fun doing it.</p>
+      </div>
+      <div class="story-visual">
+        <div class="story-stat reveal reveal-d1">
+          <div class="stat-icon">&#x1F525;</div>
+          <div class="stat-text">
+            <h4>Home Cooked Everything</h4>
+            <p>Real food made at home, not a restaurant set</p>
+          </div>
+        </div>
+        <div class="story-stat reveal reveal-d2">
+          <div class="stat-icon">&#x1F4B0;</div>
+          <div class="stat-text">
+            <h4>Budget & Baller</h4>
+            <p>$10 challenges to blow-the-budget meals</p>
+          </div>
+        </div>
+        <div class="story-stat reveal reveal-d3">
+          <div class="stat-icon">&#x1F3AC;</div>
+          <div class="stat-text">
+            <h4>Zero Script</h4>
+            <p>Just two friends cooking and talking trash</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quote Banner -->
+<div class="quote-banner">
+  <p class="quote-text">"What could possibly go wrong?"</p>
+</div>
+
+<!-- Crew -->
+<section id="crew">
+  <div class="container">
+    <p class="section-label reveal">The Crew</p>
+    <h2 class="section-title reveal reveal-d1">Meet The Cooks</h2>
+    <div class="divider reveal reveal-d2"></div>
+
+    <div class="crew-grid">
+      <div class="crew-card reveal">
+        <span class="crew-emoji">&#x1F525;</span>
+        <h3 class="crew-name">CrockPotDaddy</h3>
+        <p class="crew-role">The Connector</p>
+        <img src="img/eric-macncheese.jpg" alt="CrockPotDaddy with cast iron mac and cheese" class="crew-photo">
+        <p class="crew-desc">Sales guy by trade, kitchen experimenter by obsession. Spent years working behind the scenes in the music industry — got to know some artists right before they blew up. That same energy for spotting talent and building connections? He brings it to food. No culinary school, just instinct and a willingness to try anything.</p>
+        <div class="crew-facts">
+          <div class="crew-fact"><span class="crew-fact-label">Day Job</span> Sales</div>
+          <div class="crew-fact"><span class="crew-fact-label">Background</span> Music industry</div>
+          <div class="crew-fact"><span class="crew-fact-label">Kitchen</span> Home cook, zero formal training</div>
+          <div class="crew-fact"><span class="crew-fact-label">Motto</span> "It'll be fine, trust me"</div>
+        </div>
+      </div>
+      <div class="crew-card reveal reveal-d2">
+        <span class="crew-emoji">&#x1F468;&#x200D;&#x1F373;</span>
+        <h3 class="crew-name" style="font-size:2.8rem">Steve Mackey</h3>
+        <p class="crew-role">MACK3Y &mdash; The Pro</p>
+        <img src="img/steve-butcher.jpg" alt="Steve Mackey" class="crew-photo">
+        <p class="crew-desc">23 years in professional kitchens. Everything from fine dining to food trucks, coast to coast. I've seen every shortcut, every trick, every technique that chefs keep to themselves. My job here is to pull back the curtain and show you what's really going on. I also make music because apparently one creative outlet wasn't enough.</p>
+        <div class="crew-facts">
+          <div class="crew-fact"><span class="crew-fact-label">Experience</span> 23 years in pro kitchens</div>
+          <div class="crew-fact"><span class="crew-fact-label">Range</span> Fine dining to food trucks</div>
+          <div class="crew-fact"><span class="crew-fact-label">Also Does</span> Music (singer/producer)</div>
+          <div class="crew-fact"><span class="crew-fact-label">Motto</span> "Learn the rules, then break them"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- What We Cook -->
+<section class="cook-section" id="food">
+  <div class="container">
+    <p class="section-label reveal">The Menu</p>
+    <h2 class="section-title reveal reveal-d1">What We Cook</h2>
+    <p class="section-desc reveal reveal-d2">Home cooked meals, from affordable everyday eats to full-on ridiculous creations. If it sounds fun, we're making it.</p>
+
+    <div class="cook-grid">
+      <div class="cook-card reveal">
+        <span class="cook-icon">&#x1F356;</span>
+        <h3 class="cook-name">BBQ & Smoked</h3>
+        <p class="cook-desc">Low and slow. Brisket, ribs, pulled pork, smoked wings.</p>
+      </div>
+      <div class="cook-card reveal reveal-d1">
+        <span class="cook-icon">&#x1F35D;</span>
+        <h3 class="cook-name">Comfort Food</h3>
+        <p class="cook-desc">Mac and cheese, loaded nachos, meatball subs. The stuff that hits different.</p>
+      </div>
+      <div class="cook-card reveal reveal-d2">
+        <span class="cook-icon">&#x1F525;</span>
+        <h3 class="cook-name">Spicy & Bold</h3>
+        <p class="cook-desc">Hot sauces, spice challenges, dishes that fight back.</p>
+      </div>
+      <div class="cook-card reveal reveal-d3">
+        <span class="cook-icon">&#x1F373;</span>
+        <h3 class="cook-name">Elevated Home Cooking</h3>
+        <p class="cook-desc">Taking everyday meals and making them restaurant quality without the restaurant prices.</p>
+      </div>
+      <div class="cook-card reveal reveal-d4">
+        <span class="cook-icon">&#x1F363;</span>
+        <h3 class="cook-name">Global Flavors</h3>
+        <p class="cook-desc">Mexican, Korean, Italian, Cajun &mdash; whatever sounds good that day.</p>
+      </div>
+      <div class="cook-card reveal reveal-d5">
+        <span class="cook-icon">&#x1F37A;</span>
+        <h3 class="cook-name">Drunk Cooking</h3>
+        <p class="cook-desc">Late night, few drinks deep, making something that has no right being that good.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Show Concepts -->
+<section id="shows">
+  <div class="container">
+    <p class="section-label reveal">The Shows</p>
+    <h2 class="section-title reveal reveal-d1">Series & Concepts</h2>
+    <p class="section-desc reveal reveal-d2">Recurring formats we're cooking up. Each one is its own kind of chaos.</p>
+
+    <div class="shows-grid">
+      <div class="show-item reveal">
+        <div class="show-num">01</div>
+        <div class="show-body">
+          <h3>Chef vs. Home Cook</h3>
+          <p>Same dish, same ingredients, completely different approaches. Then we taste both and keep it real about who did it better.</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d1">
+        <div class="show-num">02</div>
+        <div class="show-body">
+          <h3>$10 vs. $100</h3>
+          <p>One of us gets $10, the other gets $100. Same dish. Can cheap and creative beat expensive and fancy?</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d2">
+        <div class="show-num">03</div>
+        <div class="show-body">
+          <h3>Mystery Fridge</h3>
+          <p>We stock the fridge with random ingredients and both have to make something with whatever's in there. No shopping, no excuses.</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d3">
+        <div class="show-num">04</div>
+        <div class="show-body">
+          <h3>Crocked Classics</h3>
+          <p>Taking classic comfort food recipes and putting our own spin on them. Grandma's recipe meets two guys who can't leave well enough alone.</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d4">
+        <div class="show-num">05</div>
+        <div class="show-body">
+          <h3>Heat Check</h3>
+          <p>Spice challenges, hot sauce tastings, and dishes designed to make grown men cry. Scoreboard included.</p>
+        </div>
+      </div>
+      <div class="show-item reveal">
+        <div class="show-num">06</div>
+        <div class="show-body">
+          <h3>Kitchen Sessions</h3>
+          <p>Full cook-alongs where we actually explain what we're doing and why. No jump cuts that skip the hard parts. If we screw up, you see it.</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d1">
+        <div class="show-num">07</div>
+        <div class="show-body">
+          <h3>Broke But Hungry</h3>
+          <p>$20 or less, feed yourself for a week. We've both been there — payday's a week away and the fridge is looking sad. This is how you survive.</p>
+        </div>
+      </div>
+      <div class="show-item reveal reveal-d2">
+        <div class="show-num">08</div>
+        <div class="show-body">
+          <h3>No BS Reviews</h3>
+          <p>Local spots, chain restaurants, whatever. We pay our own tab and say what we actually think. If it sucks, we'll tell you.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Episodes -->
+<section class="episodes-section">
+  <div class="container">
+    <p class="section-label reveal">Episodes</p>
+    <h2 class="section-title reveal reveal-d1">Coming Soon</h2>
+    <div class="divider reveal reveal-d2"></div>
+
+    <div class="episodes-grid">
+      <div class="ep-card reveal">
+        <div class="ep-thumb"><div class="ep-play"></div></div>
+        <div class="ep-body">
+          <h3 class="ep-title">Pilot Episode</h3>
+          <p class="ep-desc">The one where we finally hit record. First cook, first competition, first disaster.</p>
+          <span class="ep-tag">Coming Soon</span>
+        </div>
+      </div>
+      <div class="ep-card reveal reveal-d1">
+        <div class="ep-thumb"><div class="ep-play"></div></div>
+        <div class="ep-body">
+          <h3 class="ep-title">Smash Burgers: Chef vs. Home Cook</h3>
+          <p class="ep-desc">The most basic test. Two burgers. One trained, one feral. Who wins?</p>
+          <span class="ep-tag">Coming Soon</span>
+        </div>
+      </div>
+      <div class="ep-card reveal reveal-d2">
+        <div class="ep-thumb"><div class="ep-play"></div></div>
+        <div class="ep-body">
+          <h3 class="ep-title">Heat Check #1</h3>
+          <p class="ep-desc">Five hot sauces. Two guys slowly losing the ability to speak.</p>
+          <span class="ep-tag">Coming Soon</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Socials -->
+<section id="socials">
+  <div class="container">
+    <p class="section-label reveal">Connect</p>
+    <h2 class="section-title reveal reveal-d1">Find Us</h2>
+    <div class="divider reveal reveal-d2"></div>
+
+    <div class="social-grid">
+      <a href="https://youtube.com/@crockednloadedshow" target="_blank" class="social-link reveal"><span class="social-icon">&#9654;</span> YouTube</a>
+      <a href="https://instagram.com/CrockedNLoadedShow" target="_blank" class="social-link reveal reveal-d1"><span class="social-icon">&#128247;</span> Instagram</a>
+      <a href="https://tiktok.com/@CrockedNLoadedShow" target="_blank" class="social-link reveal reveal-d2"><span class="social-icon">&#9836;</span> TikTok</a>
+      <a href="https://www.facebook.com/CrockedNLoadedShow" target="_blank" class="social-link reveal reveal-d3"><span class="social-icon">&#128077;</span> Facebook</a>
+      <a href="https://twitter.com/CrockedNLoaded" target="_blank" class="social-link reveal reveal-d4"><span class="social-icon">&#128172;</span> X / Twitter</a>
+    </div>
+    <p style="text-align:center;color:var(--text-muted);font-size:0.85rem;font-weight:300;margin-top:1.5rem" class="reveal">contact@crockednloaded.com</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-brand">Crocked<span class="n">N</span>Loaded</div>
+  <p class="footer-sub">&copy; 2026 &mdash; What Could Possibly Go Wrong?</p>
+  <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem;font-weight:300">Made in New Hampshire &mdash; Launching Spring 2026</p>
+  <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;font-weight:300">contact@crockednloaded.com</p>
+  <p style="font-size:0.7rem;color:#555;margin-top:1rem;font-weight:300"><a href="https://z3ngineer.github.io" style="color:var(--ember);text-decoration:none">Built by Z3nGineer (aka MACK3Y)</a></p>
+</footer>
+
+<script>
+// Scroll reveal
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible') });
+}, { threshold: 0.08, rootMargin: '0px 0px -60px 0px' });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Cursor glow
+const glow = document.getElementById('cursorGlow');
+document.addEventListener('mousemove', e => {
+  glow.style.left = e.clientX + 'px';
+  glow.style.top = e.clientY + 'px';
+});
+
+// Hamburger nav
+const toggle = document.querySelector('.nav-toggle');
+const navLinks = document.querySelector('.nav-links');
+toggle.addEventListener('click', () => navLinks.classList.toggle('open'));
+navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+
+// Nav smooth scroll
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
